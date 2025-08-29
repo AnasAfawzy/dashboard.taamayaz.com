@@ -1,0 +1,42 @@
+<?php
+namespace App\Services;
+
+use App\Models\User;
+
+use Illuminate\Support\Facades\Hash;
+use App\Exceptions\InsuranceNotFoundException;
+use App\Models\Father;
+
+class LoginService
+{
+
+
+    public function __construct(public User $user){}
+
+
+        public function login($data)
+    {
+        $user = User::where('email', $data['email'])->first() ?? Father::where('email', $data['email'])->first();
+        if (!$user) {
+            throw new InsuranceNotFoundException(__('The login information is incorrect', [], request()->header('Accept-Language')));
+
+        }
+
+        if($user->email_verified_at == null){
+            throw new InsuranceNotFoundException(
+                __('The user account has not been verified yet', [], request()->header('Accept-Language')),
+                403
+            );
+        }
+        if ($user && Hash::check($data['password'], $user->password)) {
+
+            // $user->update(['fcm_token' => $data['fcm_token']  , 'active' => 1]);
+            $token = $user->createToken("API TOKEN")->plainTextToken;
+            return [$user , $token];
+
+        }
+
+        throw new InsuranceNotFoundException(__('These credentials do not match our records.', [], Request()->header('Accept-language')));
+    }
+
+}
